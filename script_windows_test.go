@@ -1,6 +1,9 @@
 package script_test
 
 import (
+	"fmt"
+	"os"
+	"os/exec"
 	"testing"
 
 	"github.com/bitfield/script"
@@ -90,6 +93,35 @@ func ExamplePipe_Dirname() {
 	// \var
 	// ./src
 	// C:\
+}
+
+func Example_listExecutables() {
+	// Counts and prints executable files in a given directory. On Windows,
+	// a file is executable if its extension is listed in %PATHEXT%
+	// (such as .exe, .bat or .cmd).
+	//
+	// Equivalent PowerShell command:
+	//
+	//	Get-ChildItem testdata\executables -File | Where-Object { ($env:PATHEXT -split ';') -contains $_.Extension.ToUpper() }
+
+	paths, err := script.ListFiles("testdata/executables").Slice()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err.Error())
+	}
+
+	var numExecutables int
+	for _, path := range paths {
+		if _, err := exec.LookPath(path); err == nil {
+			fmt.Println(path)
+			numExecutables++
+		} else {
+			fmt.Fprintln(os.Stderr, err.Error())
+		}
+	}
+	fmt.Println(numExecutables)
+	// Output:
+	// testdata\executables\hello.bat
+	// 1
 }
 
 func TestShell_ExpandsEnvironmentVariablesSetViaWithEnvOnWindows(t *testing.T) {
