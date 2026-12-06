@@ -4,6 +4,7 @@ package script_test
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -199,18 +200,16 @@ func Example_listExecutables() {
 	//
 	//	find testdata/executables -maxdepth 1 -type f -perm -u+x
 
-	paths, err := script.ListFiles("testdata/executables").Slice()
+	numExecutables, err := script.ListFiles("testdata/executables").
+		FilterScan(func(path string, w io.Writer) {
+			if _, err := exec.LookPath(path); err == nil {
+				fmt.Fprintln(w, path)
+			}
+		}).Tee().CountLines()
+
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return
-	}
-
-	var numExecutables int
-	for _, path := range paths {
-		if _, err := exec.LookPath(path); err == nil {
-			fmt.Println(path)
-			numExecutables++
-		}
 	}
 	fmt.Println(numExecutables)
 	// Output:

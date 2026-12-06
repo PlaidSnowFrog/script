@@ -2,6 +2,7 @@ package script_test
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"testing"
@@ -104,19 +105,16 @@ func Example_listExecutables() {
 	//
 	//	Get-ChildItem testdata\executables -File | Where-Object { ($env:PATHEXT -split ';') -contains $_.Extension.ToUpper() }
 
-	paths, err := script.ListFiles("testdata/executables").Slice()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err.Error())
-	}
+	numExecutables, err := script.ListFiles("testdata/executables").
+		FilterScan(func(path string, w io.Writer) {
+			if _, err := exec.LookPath(path); err == nil {
+				fmt.Fprintln(w, path)
+			}
+		}).Tee().CountLines()
 
-	var numExecutables int
-	for _, path := range paths {
-		if _, err := exec.LookPath(path); err == nil {
-			fmt.Println(path)
-			numExecutables++
-		} else {
-			fmt.Fprintln(os.Stderr, err.Error())
-		}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return
 	}
 	fmt.Println(numExecutables)
 	// Output:
